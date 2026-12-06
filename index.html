@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Idea Council</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1a1a;--mut:#6f6f6f;--bg:#fdfdfd;--line:#e5e5e5;--acc:#d92d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1,.big,.verdict{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+h1{font-size:clamp(32px,5vw,50px);margin:0;letter-spacing:-.02em;line-height:1}
+.sub{color:var(--mut);margin:8px 0 20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+select,button{font:inherit;border-radius:8px;border:1px solid var(--line);padding:8px 12px;background:#fff;color:var(--ink);cursor:pointer}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;margin-left:auto}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--mut)}.err{color:var(--acc);font-size:14px;min-height:1em}
+.race{margin:20px 0;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end}
+.big{font-size:60px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mut)}
+.chip.live{border-color:var(--acc);color:var(--acc)}.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:240px}
+.card h3{margin:0;font:500 17px 'Bricolage Grotesque',system-ui,sans-serif;display:flex;gap:8px;align-items:center}
+.sc{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:700;margin-left:auto}
+.tag{font-size:11px;font-weight:400;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mut)}
+.card p{margin:0;font-size:14px;white-space:pre-wrap}
+.lbl{font-size:12px;color:var(--mut);margin-top:4px}
+.fix{color:var(--mut)}
+.ctime{font-size:12px;color:var(--mut);margin-top:auto}
+.judge{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}
+.verdict{font-size:34px;font-weight:700;letter-spacing:-.02em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.judge ul{margin:4px 0 0;padding-left:18px}
+.pitch{font:500 20px 'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+button.redbtn{background:#fff;color:var(--acc);border-color:var(--acc)}
+.swing{margin-top:10px}
+.hist{margin-top:14px;display:grid;gap:8px}
+.hist .row{justify-content:space-between}
+.hist h2{font:500 17px 'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+.hitem{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+.hitem .hi-idea{font-weight:600;color:var(--ink)}
+.hitem .hi-meta{color:var(--mut)}
+@media (prefers-reduced-motion:no-preference){.chip.live{animation:p 1s infinite alternate}@keyframes p{to{opacity:.55}}}
+</style></head><body><main>
+<h1>Idea Council</h1>
+<p class="sub">Five critics roast your idea, then argue with each other, then a judge decides.</p>
+<section class="panel">
+  <textarea id="idea" aria-label="Your idea" placeholder="Describe your idea in 1-3 sentences"></textarea>
+  <div class="row">
+    <div class="seg" id="modeSeg" role="group" aria-label="Run mode"><button class="on" data-m="parallel">Parallel</button><button data-m="seq">One by one</button></div>
+    <label>Roast level <select id="tone"><option value="0">Gentle</option><option value="1" selected>Honest</option><option value="2">Savage</option></select></label>
+    <label>Model <select id="model"></select></label>
+    <button class="go" id="go">Run council</button>
+  </div>
+  <div class="row">
+    <button id="export" disabled>Export markdown</button>
+    <button id="copyMd" disabled>Copy markdown</button>
+    <span class="note" id="stats"></span>
+  </div>
+  <div class="err" id="err" role="alert"></div>
+  <div class="note" id="info"></div>
+  <div class="note" id="pstat"></div>
+  <div class="note">Tip: press Ctrl/Cmd+Enter in the idea box to run the council.</div>
+</section>
+<section class="hist" id="historyWrap" hidden>
+  <div class="row"><h2>History</h2><button id="histClear">Clear</button></div>
+  <div id="history"></div>
+</section>
+<section class="race" aria-live="polite">
+  <div><div class="note">Elapsed</div><div class="big" id="clock">0.00s</div></div>
+  <div class="chips" id="chips">
+    <span class="chip" id="c-r1">Round 1 <b>-</b></span><span class="chip" id="c-r2">Round 2 <b>-</b></span><span class="chip" id="c-judge">Judge <b>-</b></span><span class="chip" id="c-tps">Speed <b>-</b></span>
+  </div>
+  <div class="note" id="cmp"></div>
+</section>
+<section class="grid" id="grid"></section>
+<section class="judge" id="judge" hidden>
+  <div class="row"><div class="verdict" id="jv">...</div><div class="big" id="js" style="font-size:34px;margin-left:auto"></div></div>
+  <p class="pitch" id="jp"></p>
+  <div class="cols"><div><div class="lbl">Risks</div><ul id="jr"></ul></div><div><div class="lbl">Strengths</div><ul id="jst"></ul></div></div>
+  <div><div class="lbl">Pre-mortem</div><p id="jpm" style="margin:0"></p></div>
+  <div class="cols"><div><div class="lbl">Top fixes</div><ul id="jtf"></ul></div><div><div class="lbl">7-day plan</div><ul id="jplan"></ul></div></div>
+  <div class="row"><button class="redbtn" id="listen">Listen to verdict</button><button id="cardBtn">Download verdict card</button></div>
+</section>
+<div class="note swing" id="swing" hidden></div>
+</main>
+<script>
+const N={investor:'Investor',hater:'Hater',customer:'Customer',engineer:'Engineer',marketer:'Marketer'};
+const $=s=>document.querySelector(s), m=(t,r)=>((t||'').match(r)||[])[1];
+let mode='parallel',raw={},best={},busy=false,lastMeta=null,lastIdea='',cardTimes={};
+$('#grid').innerHTML=Object.keys(N).map(i=>`<article class="card"><h3>${N[i]}<span class="tag" id="${i}-c" hidden>cached</span><span class="sc" id="${i}-s"></span></h3><p id="${i}-r1"></p><p class="fix" id="${i}-fx"></p><div class="lbl" id="${i}-l" hidden>Rebuttal</div><p id="${i}-r2"></p><div class="ctime" id="${i}-t"></div></article>`).join('');
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+fetch('/api/info').then(r=>r.json()).then(i=>{
+  $('#model').innerHTML=(i.models.length?i.models:[i.mock?'mock':'default']).map(x=>`<option ${x===i.model?'selected':''}>${x}</option>`).join('');
+  $('#info').textContent=i.mock?'Mock mode: no API key set — see SETUP.md':`Live: ${i.providerLabel} · ${i.model}`;
+  const wk=(i.providers||[]).filter(p=>p.hasKey).map(p=>p.label);
+  $('#pstat').textContent=wk.length?'Keys found: '+wk.join(', '):'No keys set — mock mode';
+});
+function bullets(t,el){el.innerHTML='';(t||'').split('\n').map(l=>l.replace(/^[-*]\s*/,'').trim()).filter(Boolean).forEach(l=>{const li=document.createElement('li');li.textContent=l;el.append(li)})}
+function render(stage,id){
+  const t=raw[stage+id]||'';
+  if(stage==='r1'){const s=m(t,/SCORE:\s*(\d+)/);$(`#${id}-s`).textContent=s?s+'/10':'';
+    $(`#${id}-r1`).textContent=(m(t,/ROAST:\s*([\s\S]*?)(?:\nFIX:|$)/)||'').trim();
+    const f=m(t,/FIX:\s*([\s\S]*)$/);$(`#${id}-fx`).textContent=f?'Fix: '+f.trim():''}
+  else if(stage==='r2'){$(`#${id}-l`).hidden=false;
+    const s=m(t,/SCORE:\s*(\d+)/),o=m(raw['r1'+id]||'',/SCORE:\s*(\d+)/);
+    if(s)$(`#${id}-s`).textContent=(o?o+' → ':'')+s+'/10';
+    $(`#${id}-r2`).textContent=(m(t,/REBUTTAL:\s*([\s\S]*)$/)||'').trim()}
+  else{$('#judge').hidden=false;
+    $('#jv').textContent=(m(t,/VERDICT:\s*(.+)/)||'...').trim();
+    const s=m(t,/SCORE:\s*(\d+)/);$('#js').textContent=s?s+'/100':'';
+    $('#jp').textContent=(m(t,/PITCH:\s*(.+)/)||'').trim();
+    bullets(m(t,/RISKS:\s*([\s\S]*?)(?:\nSTRENGTHS:|$)/),$('#jr'));
+    bullets(m(t,/STRENGTHS:\s*([\s\S]*?)(?:\nTOP FIXES:|\nPREMORTEM:|$)/),$('#jst'));
+    bullets(m(t,/TOP FIXES:\s*([\s\S]*?)(?:\nPREMORTEM:|\n7-DAY PLAN:|$)/),$('#jtf'));
+    $('#jpm').textContent=(m(t,/PREMORTEM:\s*([\s\S]*?)(?:\n7-DAY PLAN:|$)/)||'').trim();
+    bullets(m(t,/7-DAY PLAN:\s*([\s\S]*)$/),$('#jplan'))}
+}
+function updateSwing(){
+  let bestSwing=null,sum=0,cnt=0;
+  for(const id of Object.keys(N)){
+    const a=m(raw['r1'+id]||'',/SCORE:\s*(\d+)/),b=m(raw['r2'+id]||'',/SCORE:\s*(\d+)/);
+    if(a==null||b==null)continue;
+    const d=+b-+a;sum+=d;cnt++;
+    if(!bestSwing||Math.abs(d)>Math.abs(bestSwing.d))bestSwing={id,a:+a,b:+b,d};
+  }
+  const el=$('#swing');
+  if(!cnt||!bestSwing){el.hidden=true;return}
+  const f=x=>(x>0?'+':'')+(Math.round(x*10)/10);
+  el.textContent=`Biggest mind-change: ${N[bestSwing.id]} ${bestSwing.a} → ${bestSwing.b} (${f(bestSwing.d)}) · Panel swing avg ${f(sum/cnt)}`;
+  el.hidden=false;
+}
+// ---- Voice verdict (speechSynthesis, no API) ----
+let speaking=false;
+$('#listen').onclick=()=>{
+  if(speaking||speechSynthesis.speaking){speechSynthesis.cancel();speaking=false;$('#listen').textContent='Listen to verdict';return}
+  const jt=raw['judgej']||'';
+  const firstFix=((m(jt,/TOP FIXES:\s*([\s\S]*?)(?:\nPREMORTEM:|\n7-DAY PLAN:|$)/)||'').split('\n').map(l=>l.replace(/^[-*]\s*/,'').trim()).filter(Boolean)[0]||'');
+  const txt=`Verdict: ${(m(jt,/VERDICT:\s*(.+)/)||'').trim()}. Score: ${m(jt,/SCORE:\s*(\d+)/)||''} out of 100. ${(m(jt,/PITCH:\s*(.+)/)||'').trim()} Top fix: ${firstFix}`;
+  const u=new SpeechSynthesisUtterance(txt);
+  speaking=true;$('#listen').textContent='Stop';
+  u.onend=u.onerror=()=>{speaking=false;$('#listen').textContent='Listen to verdict'};
+  speechSynthesis.speak(u);
+};
+// ---- Share card (1200x630 PNG) ----
+function wrap(ctx,text,x,y,maxW,lh,maxLines){const words=text.split(/\s+/);let line='',n=0;
+  for(const w of words){const t=line?line+' '+w:w;
+    if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;line=w;if(++n>=maxLines)return y}
+    else line=t}
+  if(line&&n<maxLines){ctx.fillText(line,x,y);y+=lh}return y}
+$('#cardBtn').onclick=()=>{
+  const jt=raw['judgej']||'';
+  const cv=document.createElement('canvas');cv.width=1200;cv.height=630;const x=cv.getContext('2d');
+  x.fillStyle='#ffffff';x.fillRect(0,0,1200,630);
+  x.fillStyle='#d92d20';x.fillRect(0,0,1200,10);
+  x.fillStyle='#1a1a1a';x.font='700 44px system-ui,sans-serif';x.fillText('Idea Council',70,100);
+  x.font='400 30px system-ui,sans-serif';let y=wrap(x,lastIdea,70,165,1060,42,3);
+  x.fillStyle='#d92d20';x.font='700 84px system-ui,sans-serif';
+  x.fillText(`${(m(jt,/VERDICT:\s*(.+)/)||'').trim()}  ·  ${m(jt,/SCORE:\s*(\d+)/)||''}/100`,70,y+70);y+=140;
+  x.fillStyle='#1a1a1a';x.font='500 34px system-ui,sans-serif';y=wrap(x,(m(jt,/PITCH:\s*(.+)/)||'').trim(),70,y,1060,46,3);
+  const risk=((m(jt,/RISKS:\s*([\s\S]*?)(?:\nSTRENGTHS:|$)/)||'').split('\n').map(l=>l.replace(/^[-*]\s*/,'').trim()).filter(Boolean)[0]||'');
+  x.fillStyle='#6f6f6f';x.font='400 26px system-ui,sans-serif';x.fillText('Top risk',70,520);
+  x.fillStyle='#1a1a1a';x.font='400 30px system-ui,sans-serif';wrap(x,risk,70,562,1060,40,2);
+  const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='idea-council-verdict.png';a.click();
+};
+function cardTime(id){const a=cardTimes['r1'+id],b=cardTimes['r2'+id];$(`#${id}-t`).textContent=[a?`R1 ${(a/1000).toFixed(1)}s`:null,b?`R2 ${(b/1000).toFixed(1)}s`:null].filter(Boolean).join(' · ')}
+function statsLine(meta){
+  if(!meta)return;
+  $('#stats').textContent=`${(meta.totalTokens||0).toLocaleString()} tokens · ~$${(meta.estCostUSD||0).toFixed(2)} on free tier`+(meta.paidRateUSD?` · paid rate ≈ $${meta.paidRateUSD.toFixed(4)}`:'');
+}
+function buildMarkdown(){
+  const meta=lastMeta||{};
+  const parts=[`# Idea Council — ${lastIdea}`,'',`Provider: ${meta.provider||'-'} · Model: ${meta.model||'-'} · ${new Date(meta.ts||Date.now()).toLocaleString()}`,''];
+  for(const id of Object.keys(N)){parts.push(`## ${N[id]}`,'','### Round 1','',raw['r1'+id]||'','',`### Round 2 (rebuttal)`,'',raw['r2'+id]||'','')}
+  parts.push('## Judge','',raw['judgej']||'','');
+  return parts.join('\n');
+}
+$('#export').onclick=()=>{
+  const blob=new Blob([buildMarkdown()],{type:'text/markdown'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='idea-council.md';a.click();URL.revokeObjectURL(a.href);
+};
+$('#copyMd').onclick=async()=>{
+  try{await navigator.clipboard.writeText(buildMarkdown())}catch{const ta=document.createElement('textarea');ta.value=buildMarkdown();document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}
+  const b=$('#copyMd');b.textContent='Copied';setTimeout(()=>b.textContent='Copy markdown',1200);
+};
+// ---- Run history (localStorage, cap 20) ----
+const HKEY='ideaCouncilHistory';
+function loadHist(){try{return JSON.parse(localStorage.getItem(HKEY))||[]}catch{return[]}}
+function saveHist(h){try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,20)))}catch{}}
+function renderHist(){
+  const h=loadHist();$('#historyWrap').hidden=!h.length;
+  $('#history').innerHTML='';
+  h.forEach((e,idx)=>{const b=document.createElement('button');b.className='hitem';
+    b.innerHTML=`<span class="hi-idea"></span><span class="hi-meta"></span>`;
+    b.querySelector('.hi-idea').textContent=e.idea.length>60?e.idea.slice(0,60)+'…':e.idea;
+    b.querySelector('.hi-meta').textContent=`${e.verdict||''}${e.score?' · '+e.score+'/100':''} · ${e.provider||''}${e.model?' · '+e.model:''} · ${(e.ms/1000).toFixed(1)}s · ${new Date(e.ts).toLocaleString()}`;
+    b.onclick=()=>restore(e);$('#history').append(b)});
+}
+function restore(e){
+  raw={...e.raw};lastIdea=e.idea;$('#idea').value=e.idea;cardTimes={...(e.times||{})};
+  lastMeta={provider:e.provider,model:e.model,totalTokens:e.totalTokens||0,estCostUSD:0,paidRateUSD:e.paidRateUSD||0,ts:e.ts};
+  Object.keys(N).forEach(id=>{$(`#${id}-c`).hidden=true;render('r1',id);render('r2',id);cardTime(id)});
+  render('judge','j');updateSwing();$('#clock').textContent=(e.ms/1000).toFixed(2)+'s';
+  statsLine(lastMeta);$('#export').disabled=false;$('#copyMd').disabled=false;$('#err').textContent='';
+}
+$('#histClear').onclick=()=>{saveHist([]);renderHist()};
+function pushHist(totalMs){
+  const jt=raw['judgej']||'';
+  const h=loadHist();
+  h.unshift({idea:lastIdea,verdict:(m(jt,/VERDICT:\s*(.+)/)||'').trim(),score:m(jt,/SCORE:\s*(\d+)/)||'',provider:lastMeta.provider,model:lastMeta.model,totalTokens:lastMeta.totalTokens||0,paidRateUSD:lastMeta.paidRateUSD||0,ms:Math.round(totalMs),ts:Date.now(),raw:{...raw},times:{...cardTimes}});
+  saveHist(h);renderHist();
+}
+renderHist();
+function reset(){raw={};cardTimes={};lastMeta=null;Object.keys(N).forEach(i=>['s','r1','fx','r2','t'].forEach(k=>$(`#${i}-${k}`).textContent=''));
+  Object.keys(N).forEach(i=>{$(`#${i}-l`).hidden=true;$(`#${i}-c`).hidden=true});$('#judge').hidden=true;$('#swing').hidden=true;$('#err').textContent='';$('#stats').textContent='';
+  if(speaking){speechSynthesis.cancel();speaking=false;$('#listen').textContent='Listen to verdict'}
+  $('#export').disabled=true;$('#copyMd').disabled=true;
+  ['r1','r2','judge'].forEach(k=>{$('#c-'+k).classList.remove('live');$('#c-'+k).lastElementChild.textContent='-'});$('#c-tps b').textContent='-'}
+async function run(){
+  const idea=$('#idea').value.trim();
+  if(!idea){$('#err').textContent='Write your idea first.';return}
+  if(busy)return;busy=true;$('#go').disabled=true;reset();lastIdea=idea;
+  const t0=performance.now(),st={};let tokens=0,live=true,ended=false;
+  const tick=()=>{if(!live)return;$('#clock').textContent=((performance.now()-t0)/1000).toFixed(2)+'s';requestAnimationFrame(tick)};tick();
+  const ev=(e,d)=>{
+    if(e==='stage'){const c=$('#c-'+d.stage);
+      if(d.state==='start'){st[d.stage]=performance.now();c.classList.add('live')}
+      else{c.classList.remove('live');c.lastElementChild.textContent=((performance.now()-st[d.stage])/1000).toFixed(2)+'s'}}
+    else if(e==='delta'){const k=d.stage+d.id;raw[k]=(raw[k]||'')+d.d;render(d.stage,d.id)}
+    else if(e==='done'){tokens+=d.tokens;cardTimes[d.stage+d.id]=d.ms;if(d.id!=='j'){cardTime(d.id);if(d.cached)$(`#${d.id}-c`).hidden=false}}
+    else if(e==='end'){ended=true;lastMeta={...d,ts:Date.now()};statsLine(lastMeta);$('#export').disabled=false;$('#copyMd').disabled=false}
+    else if(e==='error')$('#err').textContent=d.message;
+  };
+  try{
+    const r=await fetch('/api/council',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idea,tone:+$('#tone').value,mode,model:$('#model').value})});
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      const parts=buf.split('\n\n');buf=parts.pop();
+      for(const p of parts){const e=m(p,/event: (.+)/),d=m(p,/data: (.+)/);if(e&&d)ev(e,JSON.parse(d))}}
+  }catch(e){$('#err').textContent='Request failed: '+e.message}
+  live=false;const total=(performance.now()-t0)/1000;
+  $('#clock').textContent=total.toFixed(2)+'s';$('#c-tps b').textContent=Math.round(tokens/total)+' tok/s';
+  best[mode]=total;
+  $('#cmp').textContent=(best.parallel?'Parallel '+best.parallel.toFixed(1)+'s':'')+(best.parallel&&best.seq?'  |  ':'')+(best.seq?'One by one '+best.seq.toFixed(1)+'s':'')+(best.parallel&&best.seq?'  |  '+(best.seq/best.parallel).toFixed(1)+'x faster in parallel':'');
+  if(ended)updateSwing();
+  if(ended&&raw['judgej'])pushHist(total*1000);
+  busy=false;$('#go').disabled=false;
+}
+$('#go').onclick=run;
+$('#idea').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}});
+</script></body></html>

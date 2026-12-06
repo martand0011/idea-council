@@ -1,0 +1,1 @@
+{"description":"Idea Council — five AI critics roast your idea, argue with each other, and a judge delivers a verdict.","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"idea-council","scripts":{"start":"node server.js"},"version":"1.0.0"}
